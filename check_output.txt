@@ -1,0 +1,13 @@
+PC-12162 VERIFICATION: PASS
+data_manifest_files=13
+shards_verified=8 N=192 Nbubbles=115 cs2=0.333333(1/3_6sf) HR=0 slow=0
+max_energy_drift_rel=0.000e+00
+max_abs_Sx=1.513e-16
+max_parseval_k0_gap=3.150e-05
+S_norm_range=[0.07688,0.11995]
+min_R2_dGW_vs_intK2=0.98548
+vJ_sym_suppression_a025=3.255e+05
+vJ_sym_suppression_a040=1.220e+05
+nyquist_max_rel_FULL=3.934e-11 nyquist_max_rel_TT=3.620e-04
+gw_ratio_g04_over_g0=0.6648,0.5627,0.6469,0.5580
+tamper_tests_caught=9/9: T1_energy_drift,T2_momentum_drift,T3_fv_non_monotone,T4_parseval_exceed_K,T5_snapshot_fTv_mismatch,T6_gw_cauchy_schwarz,T7_gw_above_nyquist_pi,T8_gw_history_mismatch,T9_sym_vorticity_regime_inversion
