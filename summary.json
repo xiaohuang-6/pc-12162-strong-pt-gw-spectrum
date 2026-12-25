@@ -424,6 +424,168 @@
         "vw": 0.68
       }
     ],
+    "sym_cut_and_shell_diagnostics": {
+      "Rstar_N192_Nb115": 39.4823,
+      "Rstar_N48_Nb11": 21.5829,
+      "cut_distances_dwall": [
+        {
+          "cut": 0.9,
+          "distance_dwall": 1.0986
+        },
+        {
+          "cut": 0.95,
+          "distance_dwall": 1.4722
+        },
+        {
+          "cut": 0.99,
+          "distance_dwall": 2.2976
+        },
+        {
+          "cut": 0.999,
+          "distance_dwall": 3.4534
+        },
+        {
+          "cut": 0.9999,
+          "distance_dwall": 4.6051
+        }
+      ],
+      "cut_sensitivity_N48_a040_g0": {
+        "ratio_068_over_050_factor_090_over_09999": 1451782.864405256,
+        "rows": [
+          {
+            "cut": 0.9,
+            "distance_dwall": 1.0986,
+            "int_rate_sym_vw050": 0.007405979,
+            "int_rate_sym_vw068": 0.00493842,
+            "int_rate_sym_vw080": 0.0004678413,
+            "ratio_068_over_050": 0.6668152853255457,
+            "ratio_080_over_050": 0.06317075703293244,
+            "ratio_080_over_068": 0.0947350164627553
+          },
+          {
+            "cut": 0.95,
+            "distance_dwall": 1.4722,
+            "int_rate_sym_vw050": 0.006512627,
+            "int_rate_sym_vw068": 0.002398588,
+            "int_rate_sym_vw080": 0.0001778471,
+            "ratio_068_over_050": 0.3682980769511289,
+            "ratio_080_over_050": 0.027308043282687617,
+            "ratio_080_over_068": 0.07414658123862872
+          },
+          {
+            "cut": 0.99,
+            "distance_dwall": 2.2976,
+            "int_rate_sym_vw050": 0.003778499,
+            "int_rate_sym_vw068": 0.0002860136,
+            "int_rate_sym_vw080": 8.449144e-06,
+            "ratio_068_over_050": 0.07569503128093986,
+            "ratio_080_over_050": 0.0022361112177084076,
+            "ratio_080_over_068": 0.029541056788907942
+          },
+          {
+            "cut": 0.999,
+            "distance_dwall": 3.4534,
+            "int_rate_sym_vw050": 0.000980124,
+            "int_rate_sym_vw068": 1.710911e-06,
+            "int_rate_sym_vw080": 1.009337e-08,
+            "ratio_068_over_050": 0.0017456066783386594,
+            "ratio_080_over_050": 1.0298054123763933e-05,
+            "ratio_080_over_068": 0.005899412652090027
+          },
+          {
+            "cut": 0.9999,
+            "distance_dwall": 4.6051,
+            "int_rate_sym_vw050": 0.0001215569,
+            "int_rate_sym_vw068": 5.583204e-11,
+            "int_rate_sym_vw080": 1.166844e-11,
+            "ratio_068_over_050": 4.593078632311288e-07,
+            "ratio_080_over_050": 9.599158912410566e-08,
+            "ratio_080_over_068": 0.2089918261987203
+          }
+        ],
+        "setup": "N=48, alpha=0.40, growth=0.0, Nbt=8 (Nbub=11, R*=21.5829), seed=12162, t_after=3.0, dt=0.25, OMP_NUM_THREADS=1, clamp_ep=0, clamp_v=0 (GW accumulation skipped; read-only on hydro/S_T)",
+        "vw050_wall_brk_0999": {
+          "int_rate_brk": 0.01384984,
+          "int_rate_wall": 0.004484144,
+          "sum_all_0999": 0.019314108
+        },
+        "vw068_factor_099_over_09999": 5122750.306096642,
+        "vw068_wall_brk_0999": {
+          "int_rate_brk": 0.009498392,
+          "int_rate_wall": 0.008516325,
+          "sum_all_0999": 0.018016427911
+        },
+        "vw080_wall_brk_0999": {
+          "int_rate_brk": 0.00421711,
+          "int_rate_wall": 0.007701341,
+          "sum_all_0999": 0.01191846109337
+        }
+      },
+      "d_wall": 1.0,
+      "note": "Revision 2 withdraws the headline integrated rate_sym ratios (3.255e5, 1.220e5, equal-fv ratios 1.389e4 / 8.422e4, pre-vJ snapshot ratios 8.650e3 / 7.442e4, and N=48 sweep ratios 1.030e-5 / 5.899e-3 / 9.997e-7) and the claim that the N=48 sweep confirms a converged wall-speed trend. Archived sym_vorticity_at_vJ_equal_fv and vw_sweep_alpha040_N48 entries are retained solely as fixed-d_wall, fixed-cut (eps/eps0 > 0.999) diagnostic artifacts.",
+      "resolution_comparison_a040_g0": {
+        "N192_GW_TT_068_over_050": 0.29356022424810263,
+        "N192_a025_g0_ratio_068_over_050": 0.27153822161401653,
+        "N192_fTv_end_068_over_050": 0.654948020557107,
+        "N192_int_sym_vw050": 0.01631217129752516,
+        "N192_int_sym_vw068": 0.011749590447738677,
+        "N192_over_N48_vw050": 16.642973099293908,
+        "N192_over_N48_vw068": 6867.399254125984,
+        "N192_ratio_068_over_050": 0.720295920968001,
+        "N48_GW_TT_068_over_050": 0.23622310233078161,
+        "N48_fTv_end_068_over_050": 0.4113732416679801,
+        "N48_int_sym_vw050": 0.000980123635374813,
+        "N48_int_sym_vw068": 1.7109228709368305e-06,
+        "N48_ratio_068_over_050": 0.0017456194394113859,
+        "ratio_discrepancy_N192_over_N48": 412.6305566411893
+      },
+      "self_similar_compression_shells_at_Rstar": [
+        {
+          "L_sh_N192_dwall": 9.4136,
+          "L_sh_N48_dwall": 5.146,
+          "alpha": 0.25,
+          "alpha_N_check": 0.25,
+          "dxi": 0.119213,
+          "dxi_over_vw": 0.238427,
+          "vw": 0.5,
+          "xi_sh": 0.619213
+        },
+        {
+          "L_sh_N192_dwall": 2.1829,
+          "L_sh_N48_dwall": 1.1933,
+          "alpha": 0.25,
+          "alpha_N_check": 0.25,
+          "dxi": 0.037596,
+          "dxi_over_vw": 0.055288,
+          "vw": 0.68,
+          "xi_sh": 0.717596
+        },
+        {
+          "L_sh_N192_dwall": 10.4104,
+          "L_sh_N48_dwall": 5.6908,
+          "alpha": 0.4,
+          "alpha_N_check": 0.4,
+          "dxi": 0.131837,
+          "dxi_over_vw": 0.263673,
+          "vw": 0.5,
+          "xi_sh": 0.631837
+        },
+        {
+          "L_sh_N192_dwall": 2.8093,
+          "L_sh_N48_dwall": 1.5357,
+          "alpha": 0.4,
+          "alpha_N_check": 0.4,
+          "dxi": 0.048384,
+          "dxi_over_vw": 0.071153,
+          "vw": 0.68,
+          "xi_sh": 0.728384
+        }
+      ],
+      "status": "withdrawn_as_converged_wall_speed_dependence",
+      "sym_cut_distance_dwall": 3.4534,
+      "sym_cut_threshold": 0.999
+    },
+    "sym_rate_status": "withdrawn_as_converged_wall_speed_dependence_cut_and_wall_width_artifact",
     "sym_vorticity_at_vJ_equal_fv": [
       {
         "acc_frac_before_vJ": 0.9435285340617626,
@@ -1646,5 +1808,6 @@
     "PC-3816 (#7294)",
     "PC-5808 (#7297)"
   ],
-  "status": "partial_computational_result"
+  "status": "partial_computational_result",
+  "sym_rate_status": "withdrawn_as_converged_wall_speed_dependence_cut_and_wall_width_artifact"
 }

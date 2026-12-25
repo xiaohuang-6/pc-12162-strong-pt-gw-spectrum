@@ -6,11 +6,12 @@ max_abs_Sx=1.513e-16
 max_parseval_k0_gap=3.150e-05
 S_norm_range=[0.07688,0.11995]
 min_R2_dGW_vs_intK2=0.98548
-sym_rate_ratio_g0_over_g04_a025=3.255e+05 eq_fv_at_vJ=1.389e+04 pre_vJ_snap=8.650e+03
-sym_rate_ratio_g0_over_g04_a040=1.220e+05 eq_fv_at_vJ=8.422e+04 pre_vJ_snap=7.442e+04
-vw_sweep_a040_N48_int_sym_080_over_050=1.030e-05 080_over_068=5.899e-03 094_over_050=9.997e-07
+rate_sym_status=WITHDRAWN_AS_CONVERGED_WALL_SPEED_DEPENDENCE (cut_dwall_0999=3.4534 vs shell_a040_vw068_N192=2.809 N48=1.536)
+rate_sym_artifact_a040_068_over_050: N192=0.7203 N48=0.001746 shift=412.6x
+rate_sym_cut_sens_N48_a040_vw068: cut099=2.860e-04 cut0999=1.711e-06 cut09999=5.583e-11 factor_099_to_09999=5.123e+06
+rate_sym_archive_artifact_g0_over_g04_a025=3.255e+05 a040=1.220e+05
 bag_eos_alpha_max_050=0.7745(approx=0.8208) bag_eos_alpha_max_068=1.4640(approx=1.4662)
 detonation_N48_a2_vw098=clean detonation_N48_a3_vw0985=nonfinite
 nyquist_max_rel_FULL=3.934e-11 nyquist_max_rel_TT=3.620e-04
 gw_ratio_g04_over_g0=0.6648,0.5627,0.6469,0.5580
-tamper_tests_caught=9/9: T1_energy_drift,T2_momentum_drift,T3_fv_non_monotone,T4_parseval_exceed_K,T5_snapshot_fTv_mismatch,T6_gw_cauchy_schwarz,T7_gw_above_nyquist_pi,T8_gw_history_mismatch,T9_sym_vorticity_speed_inversion
+tamper_tests_caught=10/10: T1_energy_drift,T2_momentum_drift,T3_fv_non_monotone,T4_parseval_exceed_K,T5_snapshot_fTv_mismatch,T6_gw_cauchy_schwarz,T7_gw_above_nyquist_pi,T8_gw_history_mismatch,T9_total_transverse_rate_budget,T10_sym_cut_shell_mismatch

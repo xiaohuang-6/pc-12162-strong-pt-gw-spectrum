@@ -1,8 +1,8 @@
 {
   "files": {
     "auxiliary_checks.json.gz": {
-      "bytes": 4460,
-      "sha256": "05a95433f8d8b85888ca3ac224c05814a813a2c226d7e435d37b7619033d11a7"
+      "bytes": 6039,
+      "sha256": "d7b2632dbe827c284cafdf6e500f9d0509d3a8f5034c51e4b2b3324d2fc9e25c"
     },
     "problem.json.gz": {
       "bytes": 1231,

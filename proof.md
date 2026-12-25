@@ -49,7 +49,7 @@ All 8 shards completed cleanly (`final = true`, `t_now >= t_end`, `fv_end = 0.0`
 
 In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 + |A_-|^2)$ with $A_{\lambda}(\mathbf{k}) = \int dt\, e^{\pm ikt} \Lambda_{\lambda,ij} T_{ij}(\mathbf{k}, t) / V$ for $|k| \le \pi$, where $T_{ij}$ is built from $\mathbf{q} = \sqrt{w}\,\gamma\mathbf{v}$ split into longitudinal (`LL`), transverse (`TT`), and cross (`MIX_LT`) pieces. Because a shell sum scales as $k^2 P_{\mathrm{3D}}(k)$, the logarithmic GW energy spectrum satisfies $\Omega_{\mathrm{GW}}(k) \propto k^3 P_h(k) \propto k \cdot \mathrm{FULL}[b]$; both `k*shell` peak $k_p R_*$ and slopes of $k\,\mathrm{FULL}[b]$ are reported below.
 
-| Shard | `GW_FULL` | `LL/FULL` | `TT/FULL` | `MIX/FULL` | Coherent shift | $S_{\mathrm{norm}}$ | $R^2(\Delta G, \int K^2 dt)$ | $k_p R_*$ ($k S$) | $k_{\mathrm{geom}} R_*$ | $b_1$ / $b_2$ frac | IR (1..4) | UV (8..25) | UV (15..40) | $f_{T,v,\mathrm{end}}$ | $f_{T,S,\mathrm{end}}$ | $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ |
+| Shard | `GW_FULL` | `LL/FULL` | `TT/FULL` | `MIX/FULL` | Coherent shift | $S_{\mathrm{norm}}$ | $R^2(\Delta G, \int K^2 dt)$ | $k_p R_*$ ($k S$) | $k_{\mathrm{geom}} R_*$ | $b_1$ / $b_2$ frac | IR (1..4) | UV (8..25) | UV (15..40) | $f_{T,v,\mathrm{end}}$ | $f_{T,S,\mathrm{end}}$ | $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ (cut artifact)* |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 0 | 6.2224e+00 | 0.9414 | 1.2964e-04 | 0.0275 | +0.0309 | 0.11082 | 0.99899 | 5.17 | 5.71 | 0.124/0.267 | +1.18 | -4.23 | -5.77 | 0.0243 | 0.0523 | 4.870e-03 |
 | 1 | 4.1368e+00 | 0.9531 | 1.2319e-04 | 0.0260 | +0.0208 | 0.08445 | 0.99129 | 6.46 | 8.23 | 0.088/0.202 | +1.31 | -2.99 | -5.64 | 0.0207 | 0.0478 | 5.647e-03 |
@@ -60,11 +60,13 @@ In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 
 | 6 | 1.1042e+01 | 0.9433 | 2.5553e-04 | 0.0373 | +0.0192 | 0.08197 | 0.98636 | 5.17 | 8.87 | 0.095/0.220 | +1.19 | -2.23 | -4.76 | 0.0307 | 0.0650 | 1.175e-02 |
 | 7 | 6.1615e+00 | 0.9631 | 1.0383e-04 | 0.0221 | +0.0146 | 0.08305 | 0.98548 | 5.17 | 8.25 | 0.096/0.238 | +1.24 | -2.22 | -3.79 | 0.0149 | 0.0495 | 9.632e-08 |
 
+*\*`rate_sym` integrates only cells with $\varepsilon/\varepsilon_0 > 0.999$ (`3.4534 d_wall` ahead of the wall) at fixed $d_{\mathrm{wall}} = 1.0$; withdrawn in Revision 2 as a converged wall-speed dependence (see item 2 below).*
+
 ### Key Quantitative Findings
 
 1. **Prescribed acceleration (`growth = 0.4`) *suppresses* fluid GW power by `33.5%–44.2%` across all 4 pairs.**
 
-| Pair ($g=0 \to 0.4$) | $\alpha$ | $v_w$ | $t_c$ ratio | $K_{\max}$ ratio | $\int K^2 dt$ ratio | $S_{\mathrm{norm}}$ ratio | `GW_FULL` ratio | `GW_LL` ratio | `GW_TT` ratio | `fT_v,end` ratio | $\int \mathrm{rate}_{\mathrm{sym}}$ ratio | $k_{\mathrm{geom}} R_*$ ratio |
+| Pair ($g=0 \to 0.4$) | $\alpha$ | $v_w$ | $t_c$ ratio | $K_{\max}$ ratio | $\int K^2 dt$ ratio | $S_{\mathrm{norm}}$ ratio | `GW_FULL` ratio | `GW_LL` ratio | `GW_TT` ratio | `fT_v,end` ratio | $\int \mathrm{rate}_{\mathrm{sym}}$ ratio* | $k_{\mathrm{geom}} R_*$ ratio |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | (0,1) | 0.25 | 0.50 | 0.8541 | 1.0227 | 0.8724 | 0.7621 | 0.6648 | 0.6730 | 0.6317 | 0.8545 | 1.159e+00 | 1.4417 |
 | (2,3) | 0.25 | 0.68 | 0.8541 | 0.7218 | 0.5171 | 1.0881 | 0.5627 | 0.5702 | 0.1916 | 0.4149 | 3.072e-06 | 0.8323 |
@@ -75,22 +77,48 @@ In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 
    - **Deflagration → hybrid ($v_w = 0.50$, pairs `(0,1)` and `(4,5)`):** $K_{\max}$ is nearly unchanged (`1.0227×`, `1.0031×`), while **`S_norm` drops `-23.8%` / `-23.1%`** (`0.1108 → 0.0845`, `0.1200 → 0.0922`) toward the hybrid values (`0.0769`, `0.0820`), the geometric-mean wavenumber jumps **`+44%`** (`5.71 → 8.23`, `5.22 → 7.50`), and $\int K^2 dt$ falls `-12.8%` / `-15.8%` due to shorter $t_c$ and faster post-$t_c$ decay ($K_{\mathrm{end}}/K_{\max}$: `0.644 → 0.483`, `0.592 → 0.464`).
    - **Hybrid → detonation ($v_w = 0.68$, pairs `(2,3)` and `(6,7)`):** In the accelerating runs (which reach $v_{\mathrm{eff}}(t_c) = 0.9123 > v_J$), **`S_norm` remains nearly flat (`+8.8%`, `+1.3%`)**, while **almost the entire `-43.7%` / `-44.2%` GW drop comes from $\int K^2 dt$ falling `-48.3%` / `-44.9%`** as $\kappa_{\max}$ declines at higher wall speeds (`0.3319 → 0.2395`, `0.3977 → 0.3110`). Note from the $N=64$ constant-$v_w$ control below that `90.7%` of the `GW_FULL` drop is already reproduced at $\langle v_{\mathrm{eff}} \rangle = 0.7962 < v_J = 0.8790$.
 
-2. **Wall-speed dependence of symmetric-phase vorticity generation (not caused by crossing $v_J$).**
-   Across the full runs, integrated symmetric-phase transverse-momentum generation $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ is lower in the accelerating shards 3 and 7 than in the constant-$v_w = 0.68$ shards 2 and 6 by **`3.255×10⁵×`** at $\alpha = 0.25$ (`1.322e-3 → 4.063e-9`) and **`1.220×10⁵×`** at $\alpha = 0.40$ (`1.175e-2 → 9.632e-8`), while $f_{T,v,\mathrm{end}}/U_{f,\mathrm{end}}^2$ drops from `0.747 → 0.411` and `0.814 → 0.553`, and `GW_TT` drops `-80.8%` and `-77.3%`.
+2. **Withdrawn: integrated symmetric-phase vorticity (`rate_sym`) ratios are dominated by numerical wall width and diagnostic cut (not a converged wall-speed dependence).**
+   **We explicitly withdraw** both the earlier causal claim that crossing $v_J$ causes the drop *and* all headline $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ ratios as a physical/converged wall-speed dependence:
+   - full-run ratios **`3.255×10⁵×`** (pair `(2,3)`: `1.322e-3 → 4.063e-9`) and **`1.220×10⁵×`** (pair `(6,7)`: `1.175e-2 → 9.632e-8`),
+   - equal-$f_v$ ratios at $t_{v_J}$ (**`1.389×10⁴×`** and **`8.422×10⁴×`**; pre-$v_J$ snapshots **`8.650×10³×`** and **`7.442×10⁴×`**), and
+   - the $N = 48$ sweep ratios (`1.030×10⁻⁵×`, `5.899×10⁻³×`, `9.997×10⁻⁷×`) together with the Revision-1 claim that the $N = 48$ sweep confirms a smooth physical wall-speed trend.
 
-   **We explicitly withdraw any causal claim that crossing $v_J$ produces this $10^5\times$ drop.** Two independent diagnostics show the suppression is a smooth wall-speed dependence already overwhelmingly present *before* $v_J$ is reached:
-   - **Equal-$f_v$ cumulative time-series comparison at $t_{v_J}$ (archived $N=192$ shards):**
+   **Why these ratios are numerical cut/wall-width artifacts (independently verified in `verify.py` and `data/auxiliary_checks.json.gz`):**
+   - **Wall-profile cut distance vs. self-similar compression shell thickness:** In `solve.cpp` (`diag()`, lines 284–285), `rate_sym` accumulates only cells satisfying $\varepsilon/\varepsilon_0 = \tfrac{1}{2}[1 + \tanh((D - \mathrm{advance}(t))/d_{\mathrm{wall}})] > 0.999$, which requires $D - \mathrm{advance}(t) > \mathrm{atanh}(0.998)\,d_{\mathrm{wall}} = 3.4534\,d_{\mathrm{wall}}$ ($\approx 3.5\,d_{\mathrm{wall}}$) ahead of the wall (`2.2976 d_wall` at `0.99`, `4.6051 d_wall` at `0.9999`). Direct RK4 integration of the self-similar bag-EoS fluid equations gives the compression-shell thickness at bubble radius $R_w = R_*$, $L_{\mathrm{sh}}/d_{\mathrm{wall}} = (\xi_{\mathrm{sh}}/v_w - 1)\,R_*/d_{\mathrm{wall}}$ (with $d_{\mathrm{wall}} = 1.0$, $R_* = 39.4823$ at $N = 192, N_b = 115$, and $R_* = 21.5829$ at $N = 48, N_b = 11$):
+
+     | $\alpha$ | $v_w$ | $\xi_{\mathrm{sh}}$ | $\xi_{\mathrm{sh}} - v_w$ | $\xi_{\mathrm{sh}}/v_w - 1$ | $L_{\mathrm{sh}}(R_*)/d_{\mathrm{wall}}$ ($N=192$) | $L_{\mathrm{sh}}(R_*)/d_{\mathrm{wall}}$ ($N=48$) | vs. `0.999` cut (`3.453 d_wall`) |
+     |---:|---:|---:|---:|---:|---:|---:|---|
+     | 0.25 | 0.50 | 0.61921 | 0.11921 | 0.23843 | 9.414 | 5.146 | thicker at both $N$ |
+     | 0.25 | 0.68 | 0.71760 | 0.03760 | 0.05529 | **2.183** | **1.193** | **thinner at both $N$** |
+     | 0.40 | 0.50 | 0.63184 | 0.13184 | 0.26367 | 10.410 | 5.691 | thicker at both $N$ |
+     | **0.40** | **0.68** | **0.72838** | **0.04838** | **0.07115** | **2.809** | **1.536** | **thinner at both $N$** |
+
+     At $v_w = 0.68$, the entire self-similar compression shell sits inside the `3.453 d_wall` wall-profile tail at both $N = 192$ and $N = 48$, so `rate_sym` samples only an exponentially suppressed tail of the wall/shock region.
+   - **Resolution failure ($N = 192$ vs. $N = 48$ at $\alpha = 0.40, g = 0$):** Comparing the archived tables at fixed $v_w$, the `vw = 0.68 / 0.50` ratio of $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ is **`0.7203`** at $N = 192$ (`1.175e-2 / 1.631e-2`) but **`0.001746`** at $N = 48$ (`1.711e-6 / 9.801e-4`) — a **`412.6×`** discrepancy (`int_rate_sym(0.50)` shifts `16.64×` while `int_rate_sym(0.68)` shifts `6867.4×`). By comparison, un-cut `fT_v,end(0.68)/fT_v,end(0.50)` shifts from `0.6549` ($N=192$) to `0.4114` ($N=48$), and `GW_TT(0.68)/GW_TT(0.50)` shifts from `0.2936` to `0.2362`. (At $\alpha = 0.25, g = 0, N = 192$, `0.68/0.50` is `0.2715`.)
+   - **Cut-threshold sensitivity ($N = 48, \alpha = 0.40, g = 0, N_{\mathrm{target}} = 8 \to N_b = 11, R_* = 21.5829, \mathrm{seed} = 12162, t_{\mathrm{after}} = 3.0$, single-pass multi-cut `solve_fixed.cpp` run, `OMP_NUM_THREADS=1`, zero clamps):**
+
+     | Cut $\varepsilon/\varepsilon_0$ | Offset ($d_{\mathrm{wall}}$) | $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ ($v_w=0.50$) | ($v_w=0.68$) | ($v_w=0.80$) | `0.68/0.50` | `0.80/0.50` | `0.80/0.68` |
+     |---:|---:|---:|---:|---:|---:|---:|---:|
+     | 0.90 | 1.099 | 7.406e-03 | 4.938e-03 | 4.678e-04 | 6.668e-01 | 6.317e-02 | 9.474e-02 |
+     | 0.95 | 1.472 | 6.513e-03 | 2.399e-03 | 1.778e-04 | 3.683e-01 | 2.731e-02 | 7.415e-02 |
+     | **0.99** | **2.298** | 3.778e-03 | **2.860e-04** | 8.449e-06 | **7.570e-02** | 2.236e-03 | 2.954e-02 |
+     | 0.999 | 3.453 | 9.801e-04 | 1.711e-06 | 1.009e-08 | 1.746e-03 | 1.030e-05 | 5.899e-03 |
+     | **0.9999** | **4.605** | 1.216e-04 | **5.583e-11** | 1.167e-11 | **4.593e-07** | 9.599e-08 | 2.090e-01 |
+
+     Moving the diagnostic cut from `0.99` to `0.9999` changes $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ at $v_w = 0.68$ by **`5.123×10⁶×`** (`2.860e-4 → 5.583e-11`), and moving from `0.90` to `0.9999` shifts the `0.68 / 0.50` ratio by **`1.452×10⁶×`** (`0.6668 → 4.593e-7`). Meanwhile, the cut-independent total integral $\int(\mathrm{rate}_{\mathrm{wall}} + \mathrm{rate}_{\mathrm{brk}} + \mathrm{rate}_{\mathrm{sym}})\,dt$ is nearly unchanged between $v_w = 0.50$ (`1.931e-2`, with `wall = 4.484e-3`, `brk = 1.385e-2`) and $v_w = 0.68$ (`1.802e-2`, with `wall = 8.516e-3`, `brk = 9.498e-3`; `0.80`: `1.192e-2`). Note also that `GW_TT` drops `-80.8%` and `-77.3%` and `fT_v,end` drops `-58.5%` and `-51.5%` (`fT_v,end/U_f,end^2`: `0.747→0.411`, `0.814→0.553`) in pairs `(2,3)` and `(6,7)` — those observables do not use the `eps/eps0` cut, though `GW_TT/FULL ~ 10⁻⁴` sits near the Cartesian single-bubble grid-anisotropy ratio and no continuum $R_*/d_{\mathrm{wall}} \to \infty$ convergence is claimed.
+
+   - **Archived fixed-$d_{\mathrm{wall}}$, fixed-cut (`eps/eps0 > 0.999`) diagnostic tables — WITHDRAWN as a physical trend / converged wall-speed dependence (retained for archive transparency only):**
+
+     *Equal-$f_v$ cumulative `rate_sym` diagnostic at $t_{v_J}$ (archived $N=192$ shards; cut artifact):*
 
      | Pair | $\alpha$ | $v_J$ | $t_{v_J}$ | $f_v(t_{v_J})$ | Acc. cum. $\int_0^{t_{v_J}} \mathrm{rate}_{\mathrm{sym}}\,dt$ | Frac. of acc. total | Const. cum. at $f_v(t_{v_J})$ | Ratio (`const/acc`) at $f_v(t_{v_J})$ | Pre-$v_J$ snap $f_v$ (ratio) | Total ratio |
      |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-     | (2,3) | 0.25 | 0.8449 | 85.46 | 0.4428 | 3.833e-09 | 94.4% | 5.324e-05 | **1.389e+04** | 0.4947 (**8.650e+03**) | 3.255e+05 |
-     | (6,7) | 0.40 | 0.8790 | 103.15 | 0.0762 | 9.584e-08 | 99.5% | 8.071e-03 | **8.422e+04** | 0.0982 (**7.442e+04**) | 1.220e+05 |
+     | (2,3) | 0.25 | 0.8449 | 85.46 | 0.4428 | 3.833e-09 | 94.4% | 5.324e-05 | 1.389e+04 | 0.4947 (8.650e+03) | 3.255e+05 |
+     | (6,7) | 0.40 | 0.8790 | 103.15 | 0.0762 | 9.584e-08 | 99.5% | 8.071e-03 | 8.422e+04 | 0.0982 (7.442e+04) | 1.220e+05 |
 
-     (In both accelerating runs, $v_{\mathrm{eff}}$ is already $0.774$ at $f_v = 0.95$, and `94.4%`–`99.5%` of the final $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ is accumulated *prior* to crossing $v_J$, where the cumulative integral is already $\sim 9\times 10^3\text{--}1.4\times 10^4\times$ and $\sim 7.4\times 10^4\text{--}8.4\times 10^4\times$ below the constant-$v_w = 0.68$ run at equal $f_v$.)
+     *Constant-$v_w$ sweep ($N = 48, \alpha = 0.40, g = 0, N_b = 11, \mathrm{seed} = 12162, t_{\mathrm{after}} = 3.0, v_J = 0.8790$; `int_rate_sym` column is a cut-/wall-width-dominated artifact and does NOT confirm a converged wall-speed trend):*
 
-   - **Constant-$v_w$ sweep ($N = 48, \alpha = 0.40, g = 0, N_b = 11, \mathrm{seed} = 12162, t_{\mathrm{after}} = 3.0, v_J = 0.8790$):**
-
-     | $v_w$ | Regime | $t_c$ | $K_{\max}$ | $K_{\mathrm{end}}$ | $f_{T,v,\mathrm{end}}$ | $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ | Ratio vs. $v_w=0.50$ | `GW_FULL` | `GW_TT` | Clamps |
+     | $v_w$ | Regime | $t_c$ | $K_{\max}$ | $K_{\mathrm{end}}$ | $f_{T,v,\mathrm{end}}$ | $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ (cut artifact) | Ratio vs. $v_w=0.50$ (artifact) | `GW_FULL` | `GW_TT` | Clamps |
      |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
      | 0.500 | deflagration | 65.255 | 0.14788 | 0.05702 | 0.030771 | 9.8012e-04 | 1.000e+00 | 2.4711e+00 | 4.4305e-04 | (0,0) |
      | 0.580 | hybrid | 56.254 | 0.13560 | 0.06178 | 0.022670 | 1.9726e-04 | 2.013e-01 | 1.8951e+00 | 2.4891e-04 | (0,0) |
@@ -104,7 +132,7 @@ In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 
      | 0.900 | detonation | 36.253 | 0.07889 | 0.06669 | 0.005123 | 1.3483e-09 | 1.376e-06 | 6.0582e-01 | 1.9183e-05 | (0,0) |
      | 0.940 | detonation | 34.710 | 0.07347 | 0.06360 | 0.004534 | 9.7986e-10 | 9.997e-07 | 5.2686e-01 | 1.4009e-05 | (0,0) |
 
-     All 11 runs conserve energy to `dE_rel = 0.000e+00` with zero clamps. $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ falls smoothly and monotonically across the entire hybrid range — already dropping by `1.70×10²×` from $v_w = 0.680$ to $0.800$ (and `9.71×10⁴×` from $0.500$ to $0.800$), both strictly below $v_J = 0.8790$ — with no discontinuous step across $v_J$ (`0.860 → 0.879 → 0.900`: `2.205e-9 → 1.685e-9 → 1.348e-9`).
+     All 11 runs conserve energy to `dE_rel = 0.000e+00` with zero clamps (the cut-independent `K_max`, `K_end`, `fT_v,end`, `GW_FULL`, and `GW_TT` columns remain valid $N = 48, d_{\mathrm{wall}} = 1.0$ diagnostics; only `int_rate_sym` and its ratios are withdrawn as a converged wall-speed dependence).
 
 3. **Matched constant-$v_w$ control ($N = 64$): `88.3%–90.7%` of the `growth = 0.4` `GW_FULL` drop is just the mean wall speed $\langle v_{\mathrm{eff}} \rangle = D_{\max}/t_c$ (within `5.2%–6.2%` of total `GW_FULL`).**
 
@@ -132,7 +160,7 @@ In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 
 ## 4. Literature Comparison (Verified Opened References)
 
 - **Espinosa, Konstandin, No, and Servant (2010), *JCAP* 06 (2010) 028 ([`arXiv:1004.4187`](https://arxiv.org/abs/1004.4187)):** Section 5 verifies that our 1D spherical FV solver (`data/sph1d_fv.cpp.gz`) converges smoothly to the analytical self-similar efficiency $\kappa_{\mathrm{Esp}}(v_w, \alpha)$ to within **`2.6%–4.4%`** at $\Delta r = d_{\mathrm{wall}} = 0.125$ (`ratio = 0.956–0.974`). At the 3D resolution ($\Delta x = d_{\mathrm{wall}} = 1.0$), 1D finite wall width accounts for `-5%` to `-26%` suppression at $R_*$, and multi-bubble collisions + nonlinear dissipation lower 3D $\kappa_{\max}$ further to `0.3319–0.4406` (`g=0`) and `0.2395–0.4420` (`g=0.4`).
-- **Cutting, Hindmarsh, and Weir (2020), *Phys. Rev. Lett.* 125, 021302 ([`arXiv:1906.00480`](https://arxiv.org/abs/1906.00480)):** Qualitatively consistent on both key trends: (i) kinetic-energy deficit relative to 1D analytical predictions in strong deflagrations/hybrids (note: here without dynamical wall slowing or metastable-droplet reheating, so the deficit comes from finite wall width + collision dissipation rather than reheated droplets); (ii) strong vorticity generation in slower deflagrations that declines sharply as wall speed increases toward and into the detonation regime (our smooth wall-speed decrease in $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ and $f_{T,v}/U_f^2$ decline).
+- **Cutting, Hindmarsh, and Weir (2020), *Phys. Rev. Lett.* 125, 021302 ([`arXiv:1906.00480`](https://arxiv.org/abs/1906.00480)):** Qualitatively consistent on (i) kinetic-energy deficit relative to 1D analytical predictions in strong deflagrations/hybrids (note: here without dynamical wall slowing or metastable-droplet reheating, so the deficit comes from finite wall width + collision dissipation rather than reheated droplets), and (ii) declining global rotational fraction $f_{T,v,\mathrm{end}}$ and $f_{T,v,\mathrm{end}}/U_{f,\mathrm{end}}^2$ in faster runs (note: the cut-dependent $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ ratios are withdrawn in Revision 2 and are not used as evidence for this trend).
 - **Hindmarsh, Huber, Rummukainen, and Weir (2017), *Phys. Rev. D* 96, 103520 ([`arXiv:1704.05871`](https://arxiv.org/abs/1704.05871)) & Caprini et al. / LISA CosWG (2020), *JCAP* 03 (2020) 024 ([`arXiv:1910.13125`](https://arxiv.org/abs/1910.13125)):** Sound-wave templates feature causal IR slope $+3$ and UV slope $-3$ to $-4$ (vs. envelope bubble-collision slopes $+3, -1$, and amplitude prefactor $\tilde{\Omega}_{\mathrm{GW}} \simeq 0.012$ for acoustic sourcing). Our intermediate UV slopes (`-2.06` to `-4.23` over $b=8\text{--}25$) overlap the acoustic range where the wall is resolved, while steeper slopes above $b=15$ reflect wall-width and Rusanov damping, and flatter IR slopes (`+0.97` to `+1.36`) reflect box-scale modes ($b=1,2$ carrying `28%–46%` of `FULL`). Note that this pure-fluid solver cannot test the scalar-gradient envelope limit ($-1$ tail).
 - **Jinno, Konstandin, Rubira, and Stomberg (2023), *JCAP* 02 (2023) 011 ([`arXiv:2209.04369`](https://arxiv.org/abs/2209.04369)) & Caprini et al. (2025), *JHEP* 07 (2025) 217 ([`arXiv:2409.03651`](https://arxiv.org/abs/2409.03651)):** Our dataset uses the Higgsless approach introduced in `2209.04369`, and our strong-transition kinetic-energy decay ($K \propto t^{-0.715}$ to $t^{-1.223}$) and reduced late-time GW growth rate (`slope_late/early = 0.241–0.568`) qualitatively match `2409.03651`'s finding at $\alpha = 0.5$ that nonlinear dynamics and vorticity break the stationary acoustic-source assumption.
 - **Lewicki and Vaskonen (2023), *Eur. Phys. J. C* 83, 109 ([`arXiv:2208.11697`](https://arxiv.org/abs/2208.11697)), Caprini et al. (2024) ([`arXiv:2403.03723`](https://arxiv.org/abs/2403.03723)), Krajewski, Lewicki, and Zych (2023, [`arXiv:2303.18216`](https://arxiv.org/abs/2303.18216); 2024, *JHEP* 05 (2024) 011, [`arXiv:2402.15408`](https://arxiv.org/abs/2402.15408)), Yamada (2025) ([`arXiv:2509.13402`](https://arxiv.org/abs/2509.13402)), and Lewicki and Vaskonen (2025) ([`arXiv:2511.15687`](https://arxiv.org/abs/2511.15687)):** These papers establish the regimes that lie *outside* our Higgsless dataset: strongly supercooled radial thin-shell collisions (`2208.11697`, `2403.03723`), real-time hydrodynamic obstructions and early-stage runaway transitions (`2303.18216`, `2402.15408`), and cosmic-expansion bounds/scaling in slow supercooled transitions (`2509.13402`, `2511.15687`).
@@ -255,7 +283,7 @@ With constant detonation walls ($v_w > v_J$), the patched solver finishes cleanl
 
 ## 7. Reproducibility & Verification Output
 
-Run `PYTHONDONTWRITEBYTECODE=1 bash verify.sh` (pure Python 3 stdlib). Two consecutive runs produced byte-identical `check_output.txt` (SHA-256 `2955f640caed4308b7cdde0698201edf833e26b5ed15e16de75ecd382a807c7a`):
+Run `PYTHONDONTWRITEBYTECODE=1 bash verify.sh` (pure Python 3 stdlib). Two consecutive runs produced byte-identical `check_output.txt` (SHA-256 `c1b01692ca2a7a1449806822671b105904e09737f012f21da71e8c5062303a6b`):
 
 ```text
 PC-12162 VERIFICATION: PASS
@@ -266,12 +294,13 @@ max_abs_Sx=1.513e-16
 max_parseval_k0_gap=3.150e-05
 S_norm_range=[0.07688,0.11995]
 min_R2_dGW_vs_intK2=0.98548
-sym_rate_ratio_g0_over_g04_a025=3.255e+05 eq_fv_at_vJ=1.389e+04 pre_vJ_snap=8.650e+03
-sym_rate_ratio_g0_over_g04_a040=1.220e+05 eq_fv_at_vJ=8.422e+04 pre_vJ_snap=7.442e+04
-vw_sweep_a040_N48_int_sym_080_over_050=1.030e-05 080_over_068=5.899e-03 094_over_050=9.997e-07
+rate_sym_status=WITHDRAWN_AS_CONVERGED_WALL_SPEED_DEPENDENCE (cut_dwall_0999=3.4534 vs shell_a040_vw068_N192=2.809 N48=1.536)
+rate_sym_artifact_a040_068_over_050: N192=0.7203 N48=0.001746 shift=412.6x
+rate_sym_cut_sens_N48_a040_vw068: cut099=2.860e-04 cut0999=1.711e-06 cut09999=5.583e-11 factor_099_to_09999=5.123e+06
+rate_sym_archive_artifact_g0_over_g04_a025=3.255e+05 a040=1.220e+05
 bag_eos_alpha_max_050=0.7745(approx=0.8208) bag_eos_alpha_max_068=1.4640(approx=1.4662)
 detonation_N48_a2_vw098=clean detonation_N48_a3_vw0985=nonfinite
 nyquist_max_rel_FULL=3.934e-11 nyquist_max_rel_TT=3.620e-04
 gw_ratio_g04_over_g0=0.6648,0.5627,0.6469,0.5580
-tamper_tests_caught=9/9: T1_energy_drift,T2_momentum_drift,T3_fv_non_monotone,T4_parseval_exceed_K,T5_snapshot_fTv_mismatch,T6_gw_cauchy_schwarz,T7_gw_above_nyquist_pi,T8_gw_history_mismatch,T9_sym_vorticity_speed_inversion
+tamper_tests_caught=10/10: T1_energy_drift,T2_momentum_drift,T3_fv_non_monotone,T4_parseval_exceed_K,T5_snapshot_fTv_mismatch,T6_gw_cauchy_schwarz,T7_gw_above_nyquist_pi,T8_gw_history_mismatch,T9_total_transverse_rate_budget,T10_sym_cut_shell_mismatch
 ```
