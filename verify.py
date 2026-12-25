@@ -60,6 +60,81 @@ def integrate_trap(xs, ys, t_lo=None, t_hi=None):
     return tot
 
 
+def cum_trap(xs, ys):
+    out = [0.0]
+    for i in range(len(xs) - 1):
+        out.append(out[-1] + 0.5 * (ys[i] + ys[i + 1]) * (xs[i + 1] - xs[i]))
+    return out
+
+
+def interp_by_t(t_arr, val_arr, t_target):
+    for i in range(len(t_arr) - 1):
+        if t_arr[i] <= t_target <= t_arr[i + 1]:
+            if t_arr[i + 1] == t_arr[i]:
+                return val_arr[i]
+            w = (t_target - t_arr[i]) / (t_arr[i + 1] - t_arr[i])
+            return val_arr[i] * (1.0 - w) + val_arr[i + 1] * w
+    return val_arr[-1]
+
+
+def interp_by_fv(fv_arr, val_arr, fv_target):
+    for i in range(len(fv_arr) - 1):
+        f0, f1 = fv_arr[i], fv_arr[i + 1]
+        if f0 >= fv_target >= f1:
+            if f0 == f1:
+                return val_arr[i]
+            w = (f0 - fv_target) / (f0 - f1)
+            return val_arr[i] * (1.0 - w) + val_arr[i + 1] * w
+    return val_arr[-1]
+
+
+def vJ_bag(alpha):
+    return (math.sqrt(1.0 / 3.0) + math.sqrt(alpha * alpha + 2.0 * alpha / 3.0)) / (1.0 + alpha)
+
+
+def integrate_bag_alpha_max(vw, vp_frac=1e-6, ds=0.001):
+    cs2 = 1.0 / 3.0
+    cs = math.sqrt(cs2)
+    vm = min(vw, cs)
+    vp = vp_frac * vm
+    r = (vp / (1.0 - vp * vp)) / (vm / (1.0 - vm * vm))
+    ap = (4.0 / 3.0) * ((vp * vp / (1.0 - vp * vp) + 0.25) - r * (vm * vm / (1.0 - vm * vm) + 0.25))
+
+    def mu(a, b):
+        return (a - b) / (1.0 - a * b)
+
+    def rhs(xi, v):
+        m = mu(xi, v)
+        dxi_ds = xi * (1.0 - v * xi) * (cs2 - m * m) / (2.0 * (1.0 - v * v) * cs2)
+        dlnw_ds = -4.0 * v * m / (1.0 - v * v)
+        return dxi_ds, dlnw_ds
+
+    xi, v, lnw = vw, mu(vw, vp), 0.0
+    prev_S = mu(xi, v) * xi - cs2
+    for _ in range(int(30.0 / ds)):
+        k1x, k1w = rhs(xi, v)
+        vmid = v * math.exp(-0.5 * ds)
+        k2x, k2w = rhs(xi + 0.5 * ds * k1x, vmid)
+        k3x, k3w = rhs(xi + 0.5 * ds * k2x, vmid)
+        vn = v * math.exp(-ds)
+        k4x, k4w = rhs(xi + ds * k3x, vn)
+        xi_n = xi + (ds / 6.0) * (k1x + 2.0 * k2x + 2.0 * k3x + k4x)
+        lnw_n = lnw + (ds / 6.0) * (k1w + 2.0 * k2w + 2.0 * k3w + k4w)
+        if xi_n >= 0.999999:
+            raise AssertionError(f"alpha_max integration hit xi>=1 for vw={vw}")
+        S = mu(xi_n, vn) * xi_n - cs2
+        if S >= 0.0:
+            frac = -prev_S / (S - prev_S)
+            xis = xi + frac * (xi_n - xi)
+            vs = v + frac * (vn - v)
+            lnws = lnw + frac * (lnw_n - lnw)
+            vs_m = mu(xis, vs)
+            w_sh_wN = (xis / (1.0 - xis * xis)) / (vs_m / (1.0 - vs_m * vs_m))
+            return ap * w_sh_wN * math.exp(-lnws)
+        xi, v, lnw, prev_S = xi_n, vn, lnw_n, S
+    raise AssertionError(f"alpha_max integration did not hit shock for vw={vw}")
+
+
 def r2_linear(xs, ys):
     n = len(xs)
     if n < 2:
@@ -254,7 +329,7 @@ def verify_shards(shards):
             "max_pgap": max_pgap,
         }
 
-    # C6: Physical ordering and Jouguet-crossing regime signature
+    # C6: Physical ordering and wall-speed suppression of symmetric-phase vorticity generation
     for base in (0, 2, 4, 6):
         if not (metrics[base + 1]["GW_FULL"] < metrics[base]["GW_FULL"]):
             raise AssertionError(f"Pair ({base},{base+1}): growth=0.4 did not reduce GW_FULL")
@@ -265,16 +340,49 @@ def verify_shards(shards):
     for low, high in ((0, 4), (1, 5), (2, 6), (3, 7)):
         if not (metrics[high]["K_max"] > metrics[low]["K_max"] and metrics[high]["GW_FULL"] > metrics[low]["GW_FULL"]):
             raise AssertionError(f"Alpha ordering violated for ({low},{high})")
-    # Crossing v_J in shards 3 and 7 suppresses symmetric-phase vorticity generation > 1e4x
+    # Higher wall speeds in shards 3 and 7 (vs 2 and 6) suppress int(rate_sym dt) > 1e4x
     if metrics[2]["int_sym"] / max(metrics[3]["int_sym"], 1e-30) < 1e4:
-        raise AssertionError("Shard 3 failed v_J-crossing symmetric-phase vorticity suppression check")
+        raise AssertionError("Pair (2,3) failed symmetric-phase vorticity speed-suppression check")
     if metrics[6]["int_sym"] / max(metrics[7]["int_sym"], 1e-30) < 1e4:
-        raise AssertionError("Shard 7 failed v_J-crossing symmetric-phase vorticity suppression check")
+        raise AssertionError("Pair (6,7) failed symmetric-phase vorticity speed-suppression check")
 
     return metrics
 
 
-def verify_auxiliary(aux):
+def compute_sym_at_vJ_equal_fv(shards):
+    out = {}
+    for sc, sa in ((2, 3), (6, 7)):
+        rc, ra = shards[sc], shards[sa]
+        alpha, vw, g = ra["alpha"], ra["vw"], ra["growth"]
+        vJ = vJ_bag(alpha)
+        u_tc = (-1.0 + math.sqrt(1.0 + 2.0 * g)) / g
+        span = ra["t_complete"] / u_tc
+        t_vJ = span * (vJ / vw - 1.0) / g
+
+        ta = [x[0] for x in ra["timeseries"]]
+        fva = [x[1] for x in ra["timeseries"]]
+        ca = cum_trap(ta, [x[10] for x in ra["timeseries"]])
+        tc = [x[0] for x in rc["timeseries"]]
+        fvc = [x[1] for x in rc["timeseries"]]
+        cc = cum_trap(tc, [x[10] for x in rc["timeseries"]])
+
+        fv_vJ = interp_by_t(ta, fva, t_vJ)
+        ca_vJ = interp_by_t(ta, ca, t_vJ)
+        cc_vJ = interp_by_fv(fvc, cc, fv_vJ)
+        pre_snaps = [sn for sn in ra["snapshots"] if sn["t"] < t_vJ and 0.01 <= sn["fv"] <= 0.6]
+        sn_pre = max(pre_snaps, key=lambda s: s["t"])
+        i_sn = min(range(len(ta)), key=lambda k: abs(ta[k] - sn_pre["t"]))
+        j_sn = min(range(len(fvc)), key=lambda k: abs(fvc[k] - sn_pre["fv"]))
+        out[(sc, sa)] = {
+            "fv_at_t_vJ": fv_vJ,
+            "acc_frac_before_vJ": ca_vJ / ca[-1],
+            "ratio_const_over_acc_at_fv_vJ": cc_vJ / ca_vJ,
+            "nearest_pre_vJ_snap_ratio": cc[j_sn] / ca[i_sn],
+        }
+    return out
+
+
+def verify_auxiliary(aux, shards):
     scan_nonfinite(aux, "auxiliary_checks")
     # 1D FV convergence to Espinosa at dr=0.125
     thin = [x for x in aux["sph1d_fv"] if x["dr"] == 0.125 and x["growth"] == 0.0]
@@ -304,10 +412,51 @@ def verify_auxiliary(aux):
     r68 = (mv["vw=0.68 g=0.4"]["GW_FULL"] - mv["const vw=<veff>=0.7962"]["GW_FULL"]) / mv["const vw=<veff>=0.7962"]["GW_FULL"]
     if abs(r50) > 0.07 or abs(r68) > 0.07:
         raise AssertionError(f"Matched constant-<veff> residual unexpected: {r50}, {r68}")
-    # alpha=1.0 subsonic breakdown documented
+    # Equal-fv cumulative rate_sym comparison at t_vJ directly verified against shards
+    recomp = compute_sym_at_vJ_equal_fv(shards)
+    eq_rows = {tuple(x["pair"]): x for x in aux["sym_vorticity_at_vJ_equal_fv"]}
+    for pair in ((2, 3), (6, 7)):
+        if pair not in eq_rows:
+            raise AssertionError(f"Missing sym_vorticity_at_vJ_equal_fv for {pair}")
+        row = eq_rows[pair]
+        rc = recomp[pair]
+        if abs(row["ratio_const_over_acc_at_fv_vJ"] - rc["ratio_const_over_acc_at_fv_vJ"]) / rc["ratio_const_over_acc_at_fv_vJ"] > 1e-6:
+            raise AssertionError(f"Equal-fv rate_sym ratio mismatch for {pair}")
+        if abs(row["nearest_pre_vJ_snap_ratio"] - rc["nearest_pre_vJ_snap_ratio"]) / rc["nearest_pre_vJ_snap_ratio"] > 1e-6:
+            raise AssertionError(f"Nearest pre-vJ snapshot ratio mismatch for {pair}")
+        if not (row["acc_frac_before_vJ"] > 0.94 and row["ratio_const_over_acc_at_fv_vJ"] > 1e4):
+            raise AssertionError(f"Pre-vJ suppression unexpectedly weak for {pair}")
+    # N=48 constant-vw alpha=0.40 sweep: smooth monotonic decrease across hybrid and detonation regimes
+    vws = aux["vw_sweep_alpha040_N48"]
+    if len(vws) != 11:
+        raise AssertionError(f"Expected 11 constant-vw sweep rows, got {len(vws)}")
+    for idx, x in enumerate(vws):
+        if x["clamp_ep"] != 0 or x["clamp_v"] != 0 or x["dE_rel"] > 1e-10:
+            raise AssertionError(f"Unexpected clamp/drift in vw sweep row {x}")
+        if idx > 0 and not (x["vw"] > vws[idx - 1]["vw"] and x["int_rate_sym"] < vws[idx - 1]["int_rate_sym"]):
+            raise AssertionError(f"vw sweep int_rate_sym not strictly decreasing at {x['vw']}")
+    by_vw = {round(x["vw"], 3): x for x in vws}
+    if not (by_vw[0.800]["int_rate_sym"] / by_vw[0.680]["int_rate_sym"] < 1e-2):
+        raise AssertionError("vw=0.80 (below v_J=0.879) did not already suppress int_rate_sym > 100x vs vw=0.68")
+    # N=48 constant-detonation checks: clean at (alpha=2, vw=0.98), fails at (alpha=3, vw=0.985)
+    det = {(x["alpha"], x["vw"]): x for x in aux["detonation_checks_N48"]}
+    if det[(1.0, 0.98)]["nonfinite"] or det[(2.0, 0.98)]["nonfinite"] or det[(2.0, 0.98)]["clamp_ep"] != 0:
+        raise AssertionError("Expected clean constant-detonation N=48 runs at alpha=1,2 vw=0.98")
+    if not (det[(2.5, 0.985)]["nonfinite"] and det[(3.0, 0.985)]["nonfinite"] and det[(3.0, 0.985)]["clamp_ep"] > 0):
+        raise AssertionError("Expected non-finite constant-detonation N=48 runs at alpha=2.5,3 vw=0.985")
+    # Direct Espinosa bag-EoS alpha_max(vw) integration vs failure brackets
+    amax_rows = {x["vw"]: x for x in aux["bag_eos_alpha_max_steady"]}
+    for vw, lo, hi in ((0.50, 0.7, 0.8), (0.68, 1.0, 1.5)):
+        calc = integrate_bag_alpha_max(vw)
+        if abs(calc - amax_rows[vw]["alpha_max_direct"]) / calc > 1e-4:
+            raise AssertionError(f"alpha_max direct integration mismatch at vw={vw}: {calc} vs {amax_rows[vw]['alpha_max_direct']}")
+        if not (lo < calc < hi):
+            raise AssertionError(f"alpha_max({vw})={calc} outside failure bracket ({lo}, {hi})")
+    # alpha=1.0 subsonic breakdown vs accelerating run documented
     a1 = aux["alpha_stability_probes"]["N64_alpha1"]
     if not (a1[0]["nonfinite"] and a1[0]["clamp_ep"] > 0 and a1[1]["nonfinite"] and not a1[2]["nonfinite"]):
         raise AssertionError("alpha=1.0 breakdown probe inconsistent")
+    return recomp, by_vw, amax_rows, det
 
 
 def run_tamper_tests(shards):
@@ -352,7 +501,7 @@ def run_tamper_tests(shards):
         ("T6_gw_cauchy_schwarz", tamper_gw_cs),
         ("T7_gw_above_nyquist_pi", tamper_above_pi),
         ("T8_gw_history_mismatch", tamper_hist_sync),
-        ("T9_sym_vorticity_regime_inversion", tamper_sym_regime),
+        ("T9_sym_vorticity_speed_inversion", tamper_sym_regime),
     ]
     for name, fn in specs:
         mut = copy.deepcopy(shards)
@@ -373,7 +522,7 @@ def main():
     shards = [load_gz_json(f"results_{i}.json.gz") for i in range(8)]
     aux = load_gz_json("auxiliary_checks.json.gz")
     metrics = verify_shards(shards)
-    verify_auxiliary(aux)
+    recomp, by_vw, amax_rows, det = verify_auxiliary(aux, shards)
     caught = run_tamper_tests(shards)
 
     max_dE = max(m["max_dE_rel"] for m in metrics.values())
@@ -392,8 +541,11 @@ def main():
     print(f"max_parseval_k0_gap={max_pgap:.3e}")
     print(f"S_norm_range=[{min(sn_vals):.5f},{max(sn_vals):.5f}]")
     print(f"min_R2_dGW_vs_intK2={min_r2:.5f}")
-    print(f"vJ_sym_suppression_a025={metrics[2]['int_sym']/metrics[3]['int_sym']:.3e}")
-    print(f"vJ_sym_suppression_a040={metrics[6]['int_sym']/metrics[7]['int_sym']:.3e}")
+    print(f"sym_rate_ratio_g0_over_g04_a025={metrics[2]['int_sym']/metrics[3]['int_sym']:.3e} eq_fv_at_vJ={recomp[(2,3)]['ratio_const_over_acc_at_fv_vJ']:.3e} pre_vJ_snap={recomp[(2,3)]['nearest_pre_vJ_snap_ratio']:.3e}")
+    print(f"sym_rate_ratio_g0_over_g04_a040={metrics[6]['int_sym']/metrics[7]['int_sym']:.3e} eq_fv_at_vJ={recomp[(6,7)]['ratio_const_over_acc_at_fv_vJ']:.3e} pre_vJ_snap={recomp[(6,7)]['nearest_pre_vJ_snap_ratio']:.3e}")
+    print(f"vw_sweep_a040_N48_int_sym_080_over_050={by_vw[0.800]['int_rate_sym']/by_vw[0.500]['int_rate_sym']:.3e} 080_over_068={by_vw[0.800]['int_rate_sym']/by_vw[0.680]['int_rate_sym']:.3e} 094_over_050={by_vw[0.940]['int_rate_sym']/by_vw[0.500]['int_rate_sym']:.3e}")
+    print(f"bag_eos_alpha_max_050={amax_rows[0.50]['alpha_max_direct']:.4f}(approx={amax_rows[0.50]['alpha_max_approx_13_10']:.4f}) bag_eos_alpha_max_068={amax_rows[0.68]['alpha_max_direct']:.4f}(approx={amax_rows[0.68]['alpha_max_approx_13_10']:.4f})")
+    print(f"detonation_N48_a2_vw098={'nonfinite' if det[(2.0,0.98)]['nonfinite'] else 'clean'} detonation_N48_a3_vw0985={'nonfinite' if det[(3.0,0.985)]['nonfinite'] else 'clean'}")
     print(f"nyquist_max_rel_FULL={nyq_full:.3e} nyquist_max_rel_TT={nyq_tt:.3e}")
     print(f"gw_ratio_g04_over_g0=" + ",".join(f"{metrics[b+1]['GW_FULL']/metrics[b]['GW_FULL']:.4f}" for b in (0,2,4,6)))
     print(f"tamper_tests_caught={len(caught)}/{len(caught)}: {','.join(caught)}")

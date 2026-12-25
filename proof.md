@@ -8,7 +8,7 @@
 
 **Honest Partial-Result Status:** This submission **does NOT resolve `PC-12162` in full**. It archives, audits line-by-line, patches latent numerical defects, and verifies an **exploratory 8-shard Higgsless relativistic-hydrodynamics dataset** that differs from the posed vacuum-dominated problem in four fundamental ways:
 
-1. **Transition strength is intermediate/strong, not vacuum-dominated:** $\alpha = \varepsilon_0/e_{\mathrm{th},0} \in \{0.25, 0.40\} < 1$, rather than $\alpha \gg 1$. Section 6 demonstrates *why* this solver cannot reach $\alpha \gg 1$: prescribed-wall interior evacuation causes positivity failure ($E - \varepsilon < 0$) and Lorentz overflow starting at $\alpha \in (0.7, 0.8)$ for $v_w = 0.50$ and $\alpha \in (1.0, 1.5)$ for $v_w = 0.68, g = 0.4$.
+1. **Transition strength is intermediate/strong, not vacuum-dominated:** $\alpha = \varepsilon_0/e_{\mathrm{th},0} \in \{0.25, 0.40\} < 1$, rather than $\alpha \gg 1$. Section 6 compares the solver's positivity-loss brackets ($\alpha \in (0.7, 0.8)$ at $v_w = 0.50, g = 0$ and $\alpha \in (1.0, 1.5)$ at $v_w = 0.68, g = 0.4$) against the bag-EoS maximum strength $\alpha_{\max}(v_w)$ for steady deflagrations/hybrids (`0.7745` at $v_w = 0.50$, `1.4640` at $v_w = 0.68$), showing those failures are consistent with the absence of a steady deflagration/hybrid solution, while $N = 48$ constant-detonation runs remain clean at $\alpha = 2.0, v_w = 0.98$ and fail at $\alpha = 2.5, 3.0, v_w = 0.985$.
 2. **No scalar-field wall stress and no runaway regime:** The solver uses the Higgsless bag EoS ($e = e_{\mathrm{th}} + \varepsilon$, $p = c_s^2 e_{\mathrm{th}} - \varepsilon$, $c_s^2 = 1/3$, $\Delta x = 1$, $d_{\mathrm{wall}} = 1$). There is no scalar field $\phi$, no $T_{\mu\nu}^\phi$, and the maximum prescribed effective wall speed is $v_{\mathrm{eff}}(t_c) = 0.6708$ (at $v_w = 0.50, g = 0.4$, $\gamma = 1.348$) or $0.9123$ (at $v_w = 0.68, g = 0.4$, $\gamma = 2.442$) — far below ultrarelativistic accelerating walls ($\gamma \gg 1$).
 3. **Prescribed acceleration uses a single global clock:** `advance(t) = vw*t*(1 + 0.5*growth*clamp(t/span, 0, 1))` with `span = D_max / vw` alters the effective nucleation times of *all* bubbles ($t_{n,\mathrm{eff}} < t_n$, compressing the nucleation window from `174.93 → 151.12` at $v_w=0.50$ and `128.63 → 111.12` at $v_w=0.68$), so late-nucleated bubbles are born already moving faster than $v_w$.
 4. **No cosmic expansion feedback, single realization, finite box:** `H R_* = 0`, `slow = 0`, single seed `12162` ($N_b = 115$, $R_* = 39.4823$, $L/R_* = 4.863$, $t_{\mathrm{end}} = t_c + 5 R_*$).
@@ -73,10 +73,38 @@ In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 
 
    The exact algebraic factorization `GW_FULL_ratio = int_K2_ratio × S_norm_ratio` separates the two mechanisms cleanly:
    - **Deflagration → hybrid ($v_w = 0.50$, pairs `(0,1)` and `(4,5)`):** $K_{\max}$ is nearly unchanged (`1.0227×`, `1.0031×`), while **`S_norm` drops `-23.8%` / `-23.1%`** (`0.1108 → 0.0845`, `0.1200 → 0.0922`) toward the hybrid values (`0.0769`, `0.0820`), the geometric-mean wavenumber jumps **`+44%`** (`5.71 → 8.23`, `5.22 → 7.50`), and $\int K^2 dt$ falls `-12.8%` / `-15.8%` due to shorter $t_c$ and faster post-$t_c$ decay ($K_{\mathrm{end}}/K_{\max}$: `0.644 → 0.483`, `0.592 → 0.464`).
-   - **Hybrid → detonation ($v_w = 0.68$, pairs `(2,3)` and `(6,7)`):** Crossing $v_J$ causes **`S_norm` to remain nearly flat (`+8.8%`, `+1.3%`)**, while **almost the entire `-43.7%` / `-44.2%` GW drop comes from $\int K^2 dt$ falling `-48.3%` / `-44.9%`** because detonation efficiency $\kappa$ plunges above $v_J$ ($\kappa_{\max}$: `0.3319 → 0.2395`, `0.3977 → 0.3110`).
+   - **Hybrid → detonation ($v_w = 0.68$, pairs `(2,3)` and `(6,7)`):** In the accelerating runs (which reach $v_{\mathrm{eff}}(t_c) = 0.9123 > v_J$), **`S_norm` remains nearly flat (`+8.8%`, `+1.3%`)**, while **almost the entire `-43.7%` / `-44.2%` GW drop comes from $\int K^2 dt$ falling `-48.3%` / `-44.9%`** as $\kappa_{\max}$ declines at higher wall speeds (`0.3319 → 0.2395`, `0.3977 → 0.3110`). Note from the $N=64$ constant-$v_w$ control below that `90.7%` of the `GW_FULL` drop is already reproduced at $\langle v_{\mathrm{eff}} \rangle = 0.7962 < v_J = 0.8790$.
 
-2. **Sharp `10^5×` symmetric-phase vorticity signature at the Jouguet crossing.**
-   In shards 3 and 7, the accelerating wall outruns the symmetric-phase compression shock, collapsing the time-integrated symmetric-phase transverse-momentum generation rate $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ by **`3.255e5×`** at $\alpha = 0.25$ (`1.322e-3 → 4.063e-9`) and **`1.220e5×`** at $\alpha = 0.40$ (`1.175e-2 → 9.632e-8`), while $f_{T,v,\mathrm{end}}/U_{f,\mathrm{end}}^2$ drops from `0.747 → 0.411` and `0.814 → 0.553`, and `GW_TT` drops `-80.8%` and `-77.3%`.
+2. **Wall-speed dependence of symmetric-phase vorticity generation (not caused by crossing $v_J$).**
+   Across the full runs, integrated symmetric-phase transverse-momentum generation $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ is lower in the accelerating shards 3 and 7 than in the constant-$v_w = 0.68$ shards 2 and 6 by **`3.255×10⁵×`** at $\alpha = 0.25$ (`1.322e-3 → 4.063e-9`) and **`1.220×10⁵×`** at $\alpha = 0.40$ (`1.175e-2 → 9.632e-8`), while $f_{T,v,\mathrm{end}}/U_{f,\mathrm{end}}^2$ drops from `0.747 → 0.411` and `0.814 → 0.553`, and `GW_TT` drops `-80.8%` and `-77.3%`.
+
+   **We explicitly withdraw any causal claim that crossing $v_J$ produces this $10^5\times$ drop.** Two independent diagnostics show the suppression is a smooth wall-speed dependence already overwhelmingly present *before* $v_J$ is reached:
+   - **Equal-$f_v$ cumulative time-series comparison at $t_{v_J}$ (archived $N=192$ shards):**
+
+     | Pair | $\alpha$ | $v_J$ | $t_{v_J}$ | $f_v(t_{v_J})$ | Acc. cum. $\int_0^{t_{v_J}} \mathrm{rate}_{\mathrm{sym}}\,dt$ | Frac. of acc. total | Const. cum. at $f_v(t_{v_J})$ | Ratio (`const/acc`) at $f_v(t_{v_J})$ | Pre-$v_J$ snap $f_v$ (ratio) | Total ratio |
+     |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+     | (2,3) | 0.25 | 0.8449 | 85.46 | 0.4428 | 3.833e-09 | 94.4% | 5.324e-05 | **1.389e+04** | 0.4947 (**8.650e+03**) | 3.255e+05 |
+     | (6,7) | 0.40 | 0.8790 | 103.15 | 0.0762 | 9.584e-08 | 99.5% | 8.071e-03 | **8.422e+04** | 0.0982 (**7.442e+04**) | 1.220e+05 |
+
+     (In both accelerating runs, $v_{\mathrm{eff}}$ is already $0.774$ at $f_v = 0.95$, and `94.4%`–`99.5%` of the final $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ is accumulated *prior* to crossing $v_J$, where the cumulative integral is already $\sim 9\times 10^3\text{--}1.4\times 10^4\times$ and $\sim 7.4\times 10^4\text{--}8.4\times 10^4\times$ below the constant-$v_w = 0.68$ run at equal $f_v$.)
+
+   - **Constant-$v_w$ sweep ($N = 48, \alpha = 0.40, g = 0, N_b = 11, \mathrm{seed} = 12162, t_{\mathrm{after}} = 3.0, v_J = 0.8790$):**
+
+     | $v_w$ | Regime | $t_c$ | $K_{\max}$ | $K_{\mathrm{end}}$ | $f_{T,v,\mathrm{end}}$ | $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ | Ratio vs. $v_w=0.50$ | `GW_FULL` | `GW_TT` | Clamps |
+     |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+     | 0.500 | deflagration | 65.255 | 0.14788 | 0.05702 | 0.030771 | 9.8012e-04 | 1.000e+00 | 2.4711e+00 | 4.4305e-04 | (0,0) |
+     | 0.580 | hybrid | 56.254 | 0.13560 | 0.06178 | 0.022670 | 1.9726e-04 | 2.013e-01 | 1.8951e+00 | 2.4891e-04 | (0,0) |
+     | 0.680 | hybrid | 47.982 | 0.12188 | 0.07209 | 0.012659 | 1.7109e-06 | 1.746e-03 | 1.3277e+00 | 1.0466e-04 | (0,0) |
+     | 0.740 | hybrid | 44.091 | 0.10933 | 0.07332 | 0.009347 | 1.1171e-07 | 1.140e-04 | 1.0690e+00 | 6.5060e-05 | (0,0) |
+     | 0.780 | hybrid | 41.830 | 0.10093 | 0.07290 | 0.007883 | 1.9420e-08 | 1.981e-05 | 9.2476e-01 | 4.7854e-05 | (0,0) |
+     | 0.800 | hybrid | 40.784 | 0.09712 | 0.07193 | 0.007299 | 1.0093e-08 | 1.030e-05 | 8.6150e-01 | 4.1139e-05 | (0,0) |
+     | 0.830 | hybrid | 39.310 | 0.09131 | 0.07112 | 0.006503 | 4.2303e-09 | 4.316e-06 | 7.7066e-01 | 3.2545e-05 | (0,0) |
+     | 0.860 | hybrid | 37.939 | 0.08574 | 0.06951 | 0.005843 | 2.2051e-09 | 2.250e-06 | 6.9277e-01 | 2.5844e-05 | (0,0) |
+     | 0.879 | detonation | 37.119 | 0.08246 | 0.06806 | 0.005491 | 1.6847e-09 | 1.719e-06 | 6.5171e-01 | 2.2541e-05 | (0,0) |
+     | 0.900 | detonation | 36.253 | 0.07889 | 0.06669 | 0.005123 | 1.3483e-09 | 1.376e-06 | 6.0582e-01 | 1.9183e-05 | (0,0) |
+     | 0.940 | detonation | 34.710 | 0.07347 | 0.06360 | 0.004534 | 9.7986e-10 | 9.997e-07 | 5.2686e-01 | 1.4009e-05 | (0,0) |
+
+     All 11 runs conserve energy to `dE_rel = 0.000e+00` with zero clamps. $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ falls smoothly and monotonically across the entire hybrid range — already dropping by `1.70×10²×` from $v_w = 0.680$ to $0.800$ (and `9.71×10⁴×` from $0.500$ to $0.800$), both strictly below $v_J = 0.8790$ — with no discontinuous step across $v_J$ (`0.860 → 0.879 → 0.900`: `2.205e-9 → 1.685e-9 → 1.348e-9`).
 
 3. **Matched constant-$v_w$ control ($N = 64$): `88.3%–90.7%` of the `growth = 0.4` `GW_FULL` drop is just the mean wall speed $\langle v_{\mathrm{eff}} \rangle = D_{\max}/t_c$ (within `5.2%–6.2%` of total `GW_FULL`).**
 
@@ -104,7 +132,7 @@ In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 
 ## 4. Literature Comparison (Verified Opened References)
 
 - **Espinosa, Konstandin, No, and Servant (2010), *JCAP* 06 (2010) 028 ([`arXiv:1004.4187`](https://arxiv.org/abs/1004.4187)):** Section 5 verifies that our 1D spherical FV solver (`data/sph1d_fv.cpp.gz`) converges smoothly to the analytical self-similar efficiency $\kappa_{\mathrm{Esp}}(v_w, \alpha)$ to within **`2.6%–4.4%`** at $\Delta r = d_{\mathrm{wall}} = 0.125$ (`ratio = 0.956–0.974`). At the 3D resolution ($\Delta x = d_{\mathrm{wall}} = 1.0$), 1D finite wall width accounts for `-5%` to `-26%` suppression at $R_*$, and multi-bubble collisions + nonlinear dissipation lower 3D $\kappa_{\max}$ further to `0.3319–0.4406` (`g=0`) and `0.2395–0.4420` (`g=0.4`).
-- **Cutting, Hindmarsh, and Weir (2020), *Phys. Rev. Lett.* 125, 021302 ([`arXiv:1906.00480`](https://arxiv.org/abs/1906.00480)):** Qualitatively consistent on both key trends: (i) kinetic-energy deficit relative to 1D analytical predictions in strong deflagrations/hybrids (note: here without dynamical wall slowing or metastable-droplet reheating, so the deficit comes from finite wall width + collision dissipation rather than reheated droplets); (ii) strong vorticity generation in deflagrations that drops sharply when entering the detonation regime (our `v_J`-crossing `10^5×` drop in symmetric-phase vorticity generation and `fTv/Uf^2` decline).
+- **Cutting, Hindmarsh, and Weir (2020), *Phys. Rev. Lett.* 125, 021302 ([`arXiv:1906.00480`](https://arxiv.org/abs/1906.00480)):** Qualitatively consistent on both key trends: (i) kinetic-energy deficit relative to 1D analytical predictions in strong deflagrations/hybrids (note: here without dynamical wall slowing or metastable-droplet reheating, so the deficit comes from finite wall width + collision dissipation rather than reheated droplets); (ii) strong vorticity generation in slower deflagrations that declines sharply as wall speed increases toward and into the detonation regime (our smooth wall-speed decrease in $\int \mathrm{rate}_{\mathrm{sym}}\,dt$ and $f_{T,v}/U_f^2$ decline).
 - **Hindmarsh, Huber, Rummukainen, and Weir (2017), *Phys. Rev. D* 96, 103520 ([`arXiv:1704.05871`](https://arxiv.org/abs/1704.05871)) & Caprini et al. / LISA CosWG (2020), *JCAP* 03 (2020) 024 ([`arXiv:1910.13125`](https://arxiv.org/abs/1910.13125)):** Sound-wave templates feature causal IR slope $+3$ and UV slope $-3$ to $-4$ (vs. envelope bubble-collision slopes $+3, -1$, and amplitude prefactor $\tilde{\Omega}_{\mathrm{GW}} \simeq 0.012$ for acoustic sourcing). Our intermediate UV slopes (`-2.06` to `-4.23` over $b=8\text{--}25$) overlap the acoustic range where the wall is resolved, while steeper slopes above $b=15$ reflect wall-width and Rusanov damping, and flatter IR slopes (`+0.97` to `+1.36`) reflect box-scale modes ($b=1,2$ carrying `28%–46%` of `FULL`). Note that this pure-fluid solver cannot test the scalar-gradient envelope limit ($-1$ tail).
 - **Jinno, Konstandin, Rubira, and Stomberg (2023), *JCAP* 02 (2023) 011 ([`arXiv:2209.04369`](https://arxiv.org/abs/2209.04369)) & Caprini et al. (2025), *JHEP* 07 (2025) 217 ([`arXiv:2409.03651`](https://arxiv.org/abs/2409.03651)):** Our dataset uses the Higgsless approach introduced in `2209.04369`, and our strong-transition kinetic-energy decay ($K \propto t^{-0.715}$ to $t^{-1.223}$) and reduced late-time GW growth rate (`slope_late/early = 0.241–0.568`) qualitatively match `2409.03651`'s finding at $\alpha = 0.5$ that nonlinear dynamics and vorticity break the stationary acoustic-source assumption.
 - **Lewicki and Vaskonen (2023), *Eur. Phys. J. C* 83, 109 ([`arXiv:2208.11697`](https://arxiv.org/abs/2208.11697)), Caprini et al. (2024) ([`arXiv:2403.03723`](https://arxiv.org/abs/2403.03723)), Krajewski, Lewicki, and Zych (2023, [`arXiv:2303.18216`](https://arxiv.org/abs/2303.18216); 2024, *JHEP* 05 (2024) 011, [`arXiv:2402.15408`](https://arxiv.org/abs/2402.15408)), Yamada (2025) ([`arXiv:2509.13402`](https://arxiv.org/abs/2509.13402)), and Lewicki and Vaskonen (2025) ([`arXiv:2511.15687`](https://arxiv.org/abs/2511.15687)):** These papers establish the regimes that lie *outside* our Higgsless dataset: strongly supercooled radial thin-shell collisions (`2208.11697`, `2403.03723`), real-time hydrodynamic obstructions and early-stage runaway transitions (`2303.18216`, `2402.15408`), and cosmic-expansion bounds/scaling in slow supercooled transitions (`2509.13402`, `2511.15687`).
@@ -118,7 +146,7 @@ In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 
 | Even-$N$ Nyquist plane asymmetry in `projL()` / `LTspec()` and inclusive `k <= M_PI` in `gw_*()` | 118, 133–163, 196, 209, 227 | Active latent defect (`N=192` even) | Zero/skip planes with any coordinate `±N/2` and use `k < M_PI`; $N=64$ diff bound below (`|ΔFULL| ≤ 3.934e-11`, `|ΔTT| ≤ 3.620e-04`) |
 | Missing final `gw_history.push_back` after `while(t<t_end)` | 400 | **Not triggered** (`hist_last/FULL = 1.000000` in all 8 shards because `t_end = t_c + 5R*` hits `0.25R*` grid) | Added deduplicated final `hist.push_back` & `snap`; verified at $N=48, t_{\mathrm{after}}=2.3$: `orig` `0.98488` (`len_hist=19`) → `fixed` `1.00000` (`len_hist=20`) |
 | Duplicate final `snapshot` at `t_now` | 400 | Triggered (`dup_snaps = 1` in all 8 shards) | Deduplicated in `solve_fixed.cpp.gz` (`snaps.back().t < t - 1e-12`) |
-| Unmonitored `Ep < 1e-12` and `s/Ep > 0.999999` clamps | 51, 53 | Zero hits expected at $\alpha \le 0.40$ (verified `0, 0` in all 4 $N=64$ corners) | Added `clamp_ep` / `clamp_v` counters; maps exact $\alpha$ failure boundary (Section 6) |
+| Unmonitored `Ep < 1e-12` and `s/Ep > 0.999999` clamps | 51, 53 | Zero hits expected at $\alpha \le 0.40$ (verified `0, 0` in all 4 $N=64$ corners) | Added `clamp_ep` / `clamp_v` counters; maps positivity-failure brackets vs. bag-EoS $\alpha_{\max}(v_w)$ limit (Section 6) |
 | Potential `alpha_ == 0` division in `diag()` | 284 | Not triggered (`alpha >= 0.25`) | Guarded `alpha_ > 0 ? Peps[c]/alpha_ : 0.0` |
 | Single-precision `float Dm` | 35, 369 | Precision $\sim 10^{-5}$ at $D\sim 100$ (negligible vs `d_wall=1`) | Documented |
 | Right-endpoint Riemann `gw_every = 2, dt = 0.25` | 379, 386 | Checked at $N=64$ | Halving `dt` to `0.125` and `gw_every` to `1` shifts `GW_FULL` by at most **`0.76%`** (`1.26143 → 1.27107`) |
@@ -176,9 +204,9 @@ In `solve.cpp`, `gw_spectra` accumulates shell sums of $\sum_{+,\times}(|A_+|^2 
 
 ---
 
-## 6. Why $\alpha \gg 1$ Is Outside This Solver's Stability Domain
+## 6. Positivity-Failure Brackets vs. Bag-EoS $\alpha_{\max}(v_w)$ Limit
 
-Testing `solve_fixed.cpp` with clamp counters enabled pinpoints the exact onset of positivity loss ($E - \varepsilon < 0$) and Lorentz blowup ($s/E' > 0.999999$, overflowing $w u_i u_j$ to `inf`/`nan`):
+Testing `solve_fixed.cpp` with clamp counters enabled locates positivity loss ($E - \varepsilon < 0$) and Lorentz overflow ($s/E' > 0.999999$, overflowing $w u_i u_j$ to `inf`/`nan`) in both subsonic/accelerating and detonation runs:
 
 | Grid | $\alpha$ | $v_w$ | `growth` | $\Delta t$ | `clamp_ep` | `clamp_v` | Non-finite? | First non-finite $t$ | $K_{\max}$ |
 |---|---:|---:|---:|---:|---:|---:|---|---:|---:|
@@ -196,13 +224,38 @@ Testing `solve_fixed.cpp` with clamp counters enabled pinpoints the exact onset 
 | N=64 | 1.00 | 0.50 | 0.0 | 0.125 | 84,192,541 | 280,069,478 | True | 36.5 | — |
 | N=64 | 1.00 | 0.68 | 0.4 | 0.250 | 0 | 0 | False | — | 0.38217 |
 
-Halving the timestep (`dt: 0.25 → 0.125`) at $N=64, \alpha=1.0, v_w=0.50, g=0$ does **not** prevent the blowup (`clamp_ep = 84,192,541`, first non-finite at `t = 36.5`), confirming this is an intrinsic **evacuation/positivity breakdown of the prescribed-wall Higgsless bag EoS**, not a CFL step-size violation. Faster accelerating walls ($v_w = 0.68, g = 0.4$) remain clamp-free at $\alpha = 1.0$ (`K_max = 0.38217`, `dE_rel = 0.0`), then fail in the same way between $\alpha = 1.0$ and $\alpha = 1.5$.
+### Comparison with the Bag-EoS Steady Deflagration/Hybrid Limit (`arXiv:1004.4187`)
+
+For a bag equation of state ($c_s^2 = 1/3$), steady deflagration and hybrid solutions require $\alpha_+ \le 1/3$ ($p_+ \ge 0$ immediately in front of the wall), imposing a maximum far-field transition strength $\alpha_{\max}(v_w)$ at each wall speed — approximated in the appendix of Espinosa et al. (2010, [`arXiv:1004.4187`](https://arxiv.org/abs/1004.4187)) as $\alpha_{\max}(v_w) \approx \tfrac{1}{3}(1 - v_w)^{-13/10}$. Direct RK4 integration of the self-similar fluid equations (in `verify.py` and `data/auxiliary_checks.json.gz`, converged at $v_+ = 10^{-7} v_-$ and $\Delta\ln(1/v) = 5\times 10^{-4}$) gives:
+
+| $v_w$ | Direct $\alpha_{\max}(v_w)$ | Approx. $\tfrac{1}{3}(1-v_w)^{-13/10}$ | Rel. diff. | $\xi_{\mathrm{sh}}$ | $v_{\mathrm{sh}}$ | $w_+/w_N$ | Observed failure bracket |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 0.40 | 0.5896 | 0.6476 | +9.83% | 0.6034 | 0.0766 | 1.7689 | — |
+| **0.50** | **0.7745** | **0.8208** | +5.98% | 0.6499 | 0.2055 | 2.3234 | **$\alpha \in (0.7, 0.8)$** ($g=0$) |
+| 0.5774 ($c_s$) | 0.9918 | 1.0212 | +2.97% | 0.6949 | 0.3228 | 2.9753 | — |
+| **0.68** | **1.4640** | **1.4662** | +0.15% | 0.7620 | 0.4868 | 4.3921 | **$\alpha \in (1.0, 1.5)$** ($g=0.4$, initial $v_w=0.68$) |
+| 0.70 | 1.5964 | 1.5945 | -0.12% | 0.7758 | 0.5192 | 4.7891 | — |
+| 0.80 | 2.6720 | 2.7011 | +1.09% | 0.8474 | 0.6811 | 8.0161 | — |
+| 0.90 | 5.9487 | 6.6509 | +11.80% | 0.9225 | 0.8416 | 17.8461 | — |
+
+Both observed failure brackets directly enclose the physical bag-EoS bound: $\alpha_{\max}(0.50) = 0.7745 \in (0.7, 0.8)$ and $\alpha_{\max}(0.68) = 1.4640 \in (1.0, 1.5)$ (where $v_w = 0.68$ is the initial wall speed of the accelerating case). Halving the timestep (`dt: 0.25 → 0.125`) at $N=64, \alpha=1.0, v_w=0.50, g=0$ does not prevent the blowup (`clamp_ep = 84,192,541`, first non-finite at `t = 36.5`), which is **consistent with the absence of a steady deflagration/hybrid bag-EoS solution above $\alpha_{\max}(v_w)$** rather than establishing an exact intrinsic solver boundary. (At $v_w = 0.68, g = 0.4$, the accelerating cases that start at $0.68$ fail at $t = 22.59, 24.59, 26.59$ for $\alpha = 1.5, 2.0, 3.0$.)
+
+### Constant-Detonation Wall Checks ($N = 48, g = 0, N_b = 11, \mathrm{seed} = 12162, t_{\mathrm{after}} = 3.0, \Delta t = 0.25$)
+
+| $\alpha$ | $v_w$ | $v_J$ | `clamp_ep` | `clamp_v` | Non-finite? | First non-finite $t$ | $dE_{\mathrm{rel}}$ | $K_{\max}$ | `GW_FULL` |
+|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|
+| 1.0 | 0.980 | 0.9342 | 0 | 0 | False | — | 0.000e+00 | 0.27481 | 6.1178e+00 |
+| **2.0** | **0.980** | **0.9623** | **0** | **0** | **False** | — | **0.000e+00** | **0.69750** | **3.4626e+01** |
+| 2.5 | 0.985 | 0.9689 | 25,513,175 | 84,837,421 | True | 13.204 | — | — | — |
+| **3.0** | **0.985** | **0.9735** | **26,357,782** | **88,287,029** | **True** | **13.954** | — | — | — |
+
+With constant detonation walls ($v_w > v_J$), the patched solver finishes cleanly at $\alpha = 2.0, v_w = 0.98$ (`clamp_ep = clamp_v = 0`, `dE_rel = 0.000e+00`), while failing at $\alpha = 2.5$ and $3.0$ for $v_w = 0.985$. Thus any separate numerical stability limit lies elsewhere and depends on wall speed (and is distinct from $\alpha_{\max}(v_w)$ for steady deflagrations/hybrids).
 
 ---
 
 ## 7. Reproducibility & Verification Output
 
-Run `PYTHONDONTWRITEBYTECODE=1 bash verify.sh` (pure Python 3 stdlib). Two consecutive runs produced byte-identical `check_output.txt` (SHA-256 `19a2af37d8a5284415b782db9668d302dd99b7f017f8d751b39ed3a003b42e02`):
+Run `PYTHONDONTWRITEBYTECODE=1 bash verify.sh` (pure Python 3 stdlib). Two consecutive runs produced byte-identical `check_output.txt` (SHA-256 `2955f640caed4308b7cdde0698201edf833e26b5ed15e16de75ecd382a807c7a`):
 
 ```text
 PC-12162 VERIFICATION: PASS
@@ -213,9 +266,12 @@ max_abs_Sx=1.513e-16
 max_parseval_k0_gap=3.150e-05
 S_norm_range=[0.07688,0.11995]
 min_R2_dGW_vs_intK2=0.98548
-vJ_sym_suppression_a025=3.255e+05
-vJ_sym_suppression_a040=1.220e+05
+sym_rate_ratio_g0_over_g04_a025=3.255e+05 eq_fv_at_vJ=1.389e+04 pre_vJ_snap=8.650e+03
+sym_rate_ratio_g0_over_g04_a040=1.220e+05 eq_fv_at_vJ=8.422e+04 pre_vJ_snap=7.442e+04
+vw_sweep_a040_N48_int_sym_080_over_050=1.030e-05 080_over_068=5.899e-03 094_over_050=9.997e-07
+bag_eos_alpha_max_050=0.7745(approx=0.8208) bag_eos_alpha_max_068=1.4640(approx=1.4662)
+detonation_N48_a2_vw098=clean detonation_N48_a3_vw0985=nonfinite
 nyquist_max_rel_FULL=3.934e-11 nyquist_max_rel_TT=3.620e-04
 gw_ratio_g04_over_g0=0.6648,0.5627,0.6469,0.5580
-tamper_tests_caught=9/9: T1_energy_drift,T2_momentum_drift,T3_fv_non_monotone,T4_parseval_exceed_K,T5_snapshot_fTv_mismatch,T6_gw_cauchy_schwarz,T7_gw_above_nyquist_pi,T8_gw_history_mismatch,T9_sym_vorticity_regime_inversion
+tamper_tests_caught=9/9: T1_energy_drift,T2_momentum_drift,T3_fv_non_monotone,T4_parseval_exceed_K,T5_snapshot_fTv_mismatch,T6_gw_cauchy_schwarz,T7_gw_above_nyquist_pi,T8_gw_history_mismatch,T9_sym_vorticity_speed_inversion
 ```
